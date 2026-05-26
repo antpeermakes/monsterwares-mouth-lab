@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monster Mouth Lab</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #FFFFFF;
+      font-family: system-ui;
+      color: #1A1A1A;
+    }
+
+    header {
+      padding: 24px 32px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #F97316;
+    }
+
+    p {
+      margin: 4px 0 0;
+    }
+
+    #panels {
+      display: flex;
+    }
+
+    #leftPanel {
+      width: 50%;
+    }
+
+    #rightPanel {
+      width: 50%;
+    }
+
+  .char-card {
+    margin: 24px;
+    padding: 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #charWrap {
+    width: 400px;
+    max-width: 100%;
+    position: relative;
+    transform-origin: center bottom;
+  }
+
+  #charImgClosed {
+    width: 100%;
+    display: block;
+    position: relative;
+  }
+
+  #charImgOpen {
+    width: 100%;
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+  }
+
+  #charPlaceholder {
+    display: none;
+    width: 100%;
+    aspect-ratio: 1/1;
+    background: #f0f0f0;
+    border-radius: 12px;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    color: #bbb;
+    font-family: system-ui;
+    font-weight: bold;
+  }
+
+  #mouthState {
+    font-weight: bold;
+    font-size: 16px;
+    color: #1A1A1A;
+  }
+
+  #scaleValue {
+    font-size: 13px;
+    color: #5C5C5C;
+  }
+
+  .audio-card {
+    margin: 24px;
+    padding: 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .audio-title {
+    font-weight: bold;
+    font-size: 16px;
+    color: #1A1A1A;
+  }
+
+  .page-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .page-nav-info {
+    flex: 1;
+    text-align: center;
+  }
+
+  #pageLabel {
+    font-weight: bold;
+    font-size: 15px;
+    color: #1A1A1A;
+  }
+
+  #pageFileName {
+    font-size: 12px;
+    color: #5C5C5C;
+    margin-top: 2px;
+  }
+
+  .page-nav button {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    border: 2px solid #1A1A1A;
+    background: white;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .page-nav button:hover:not(:disabled) {
+    background: #1A1A1A;
+    color: white;
+  }
+
+  .page-nav button:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+
+  #playBtn {
+    background: #16A34A;
+    color: white;
+    border: none;
+    border-radius: 22px;
+    padding: 10px 28px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  #playBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  #playBtn:hover:not(:disabled) {
+    background: #15803D;
+  }
+
+  #scrubber {
+    width: 100%;
+    accent-color: #F97316;
+  }
+
+  #audioTime {
+    font-size: 13px;
+    color: #5C5C5C;
+  }
+
+  .meter-card {
+    margin: 0 24px 24px;
+    padding: 16px 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: bold;
+    color: #1A1A1A;
+  }
+
+  .meter-track {
+    width: 100%;
+    height: 20px;
+    background: #F0F0F0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  #meterFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 10px;
+    background: #16A34A;
+    transition: width 0.05s, background 0.1s;
+  }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Monster Mouth Lab</h1>
+    <p>Ant Peer Makes — Animation Tuning Tool</p>
+  </header>
+
+  <div id="panels">
+    <div id="leftPanel">
+      <div class="char-card">
+        <div id="charWrap">
+          <img id="charImgClosed"
+               src="characters/ornery-ox-closed.png"
+               alt="Ornery Ox closed mouth"
+               onerror="this.style.display='none'; document.getElementById('charPlaceholder').style.display='flex';">
+          <img id="charImgOpen"
+               src="characters/ornery-ox-open.png"
+               alt="Ornery Ox open mouth"
+               onerror="this.style.display='none';">
+          <div id="charPlaceholder">MW</div>
+        </div>
+        <div id="mouthState">CLOSED</div>
+        <div id="scaleValue">Scale: 1.000</div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-label">
+          <span>Peak Level</span>
+          <span id="peakValue">Peak: 0</span>
+        </div>
+        <div class="meter-track">
+          <div id="meterFill"></div>
+        </div>
+      </div>
+    </div>
+    <div id="rightPanel">
+      <div class="audio-card">
+
+        <div class="audio-title">Ornery Ox — Page Audio</div>
+
+        <div class="page-nav">
+          <button id="prevPage" disabled>&#8592;</button>
+          <div class="page-nav-info">
+            <div id="pageLabel">Page 1 of 18</div>
+            <div id="pageFileName">page-01.mp3</div>
+          </div>
+          <button id="nextPage">&#8594;</button>
+        </div>
+
+        <button id="playBtn" disabled>&#9654; Play</button>
+
+        <input type="range" id="scrubber"
+               min="0" max="100" value="0">
+
+        <div id="audioTime">0:00 / 0:00</div>
+
+        <audio id="audioEl"></audio>
+
+      </div>
+    </div>
+  </div>
+  <script>
+  let OPEN_THRESHOLD   = 20;
+  let CLOSE_THRESHOLD  = 8;
+  let CLOSE_DELAY_MS   = 40;
+  let RISE_RATE        = 0.6;
+  let DECAY_RATE       = 0.5;
+  let SCALE_MAX        = 1.12;
+  let LOW_CUT          = 5;
+  let peakMax          = 20;
+  let MOUTH_OPEN_SCALE = 1.04;
+  const SCALE_MIN      = 1.0;
+  let currentScale     = 1.0;
+  let mouthIsOpen      = false;
+  let closeTimeout     = null;
+
+  const audioEl   = document.getElementById('audioEl');
+  const playBtn   = document.getElementById('playBtn');
+  const scrubber  = document.getElementById('scrubber');
+  const audioTime = document.getElementById('audioTime');
+
+  const pages = [
+    'ornery-ox/page-01.mp3',
+    'ornery-ox/page-03.mp3',
+    'ornery-ox/page-06.mp3',
+    'ornery-ox/page-07.mp3',
+    'ornery-ox/page-08.mp3',
+    'ornery-ox/page-09.mp3',
+    'ornery-ox/page-10.mp3',
+    'ornery-ox/page-11.mp3',
+    'ornery-ox/page-12.mp3',
+    'ornery-ox/page-13.mp3',
+    'ornery-ox/page-14.mp3',
+    'ornery-ox/page-15.mp3',
+    'ornery-ox/page-16.mp3',
+    'ornery-ox/page-17.mp3',
+    'ornery-ox/page-18.mp3',
+    'ornery-ox/page-19.mp3',
+    'ornery-ox/page-20.mp3',
+    'ornery-ox/page-22.mp3'
+  ];
+
+  let currentPage = 0;
+
+  function loadPage(idx) {
+    currentPage = idx;
+    audioEl.src = pages[idx];
+    audioEl.load();
+    playBtn.disabled = false;
+    playBtn.textContent = '▶ Play';
+    scrubber.value = 0;
+    audioTime.textContent = '0:00 / 0:00';
+    document.getElementById('pageLabel').textContent =
+      'Page ' + (idx + 1) + ' of ' + pages.length;
+    document.getElementById('pageFileName').textContent =
+      pages[idx].split('/').pop();
+    document.getElementById('prevPage').disabled = idx === 0;
+    document.getElementById('nextPage').disabled =
+      idx === pages.length - 1;
+  }
+
+  document.getElementById('prevPage')
+    .addEventListener('click', () => {
+      if (currentPage > 0) loadPage(currentPage - 1);
+    });
+
+  document.getElementById('nextPage')
+    .addEventListener('click', () => {
+      if (currentPage < pages.length - 1)
+        loadPage(currentPage + 1);
+    });
+
+  loadPage(0);
+
+  playBtn.addEventListener('click', () => {
+    if (audioEl.paused) {
+      audioEl.play()
+        .then(() => console.log('Playing OK'))
+        .catch(err => console.error('Play failed:', err));
+      playBtn.textContent = '⏸ Pause';
+    } else {
+      audioEl.pause();
+      playBtn.textContent = '▶ Play';
+    }
+  });
+
+  audioEl.addEventListener('timeupdate', () => {
+    if (audioEl.duration) {
+      const pct = (audioEl.currentTime / audioEl.duration) * 100;
+      scrubber.value = pct;
+      audioTime.textContent =
+        fmt(audioEl.currentTime) + ' / ' + fmt(audioEl.duration);
+    }
+  });
+
+  scrubber.addEventListener('input', () => {
+    if (audioEl.duration) {
+      audioEl.currentTime =
+        (scrubber.value / 100) * audioEl.duration;
+    }
+  });
+
+  audioEl.addEventListener('ended', () => {
+    playBtn.textContent = '▶ Play';
+    scrubber.value = 0;
+    audioTime.textContent = '0:00 / ' + fmt(audioEl.duration);
+  });
+
+  function fmt(s) {
+    if (!s || isNaN(s)) return '0:00';
+    return Math.floor(s / 60) + ':' +
+           String(Math.floor(s % 60)).padStart(2, '0');
+  }
+
+  let analyser      = null;
+  let dataArray     = null;
+  let meterInterval = null;
+
+  function startAnalyser() {
+    if (analyser) return;
+    if (location.protocol === 'file:') {
+      console.warn('file:// protocol: skipping Web Audio (CORS would silence output). Use Live Server for meter.');
+      analyser = { getByteTimeDomainData: () => {} };
+      dataArray = new Uint8Array(1024);
+      return;
+    }
+    try {
+      const ctx = new (window.AudioContext ||
+                       window.webkitAudioContext)();
+      ctx.resume();
+      const source = ctx.createMediaElementSource(audioEl);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0;
+      dataArray = new Uint8Array(analyser.fftSize);
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+    } catch (err) {
+      console.warn('Web Audio analyser failed, audio will still play:', err);
+      analyser = { getByteTimeDomainData: () => {} };
+      dataArray = new Uint8Array(1024);
+    }
+  }
+
+  audioEl.addEventListener('play', () => {
+    startAnalyser();
+    clearInterval(meterInterval);
+    meterInterval = setInterval(() => {
+      analyser.getByteTimeDomainData(dataArray);
+      let peak = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const s = Math.abs(dataArray[i] - 128);
+        if (s > peak) peak = s;
+      }
+      window._peak = peak;
+
+      const pct = (peak / 128 * 100).toFixed(1);
+      const fill = document.getElementById('meterFill');
+      fill.style.width = pct + '%';
+      fill.style.background = peak < 40
+        ? '#16A34A'
+        : peak < 80
+          ? '#EAB308'
+          : '#DC2626';
+      document.getElementById('peakValue').textContent =
+        'Peak: ' + peak;
+
+      if (peak > peakMax) peakMax = peak;
+      peakMax = Math.max(20, peakMax * 0.9998);
+      const effectivePeak = peak < LOW_CUT ? 0 : peak;
+      const normalized = Math.max(0, Math.min(1,
+        effectivePeak / peakMax));
+      const targetScale = SCALE_MIN +
+        (normalized * (SCALE_MAX - SCALE_MIN));
+
+      if (targetScale > currentScale) {
+        currentScale += (targetScale - currentScale) * RISE_RATE;
+      } else {
+        currentScale += (targetScale - currentScale) * DECAY_RATE;
+      }
+
+      document.getElementById('charWrap').style.transform =
+        'scale(' + currentScale.toFixed(4) + ')';
+      document.getElementById('scaleValue').textContent =
+        'Scale: ' + currentScale.toFixed(3);
+
+      if (currentScale >= MOUTH_OPEN_SCALE) {
+        if (closeTimeout) {
+          clearTimeout(closeTimeout);
+          closeTimeout = null;
+        }
+        if (!mouthIsOpen) {
+          mouthIsOpen = true;
+          document.getElementById('charImgClosed')
+            .style.opacity = '0';
+          document.getElementById('charImgOpen')
+            .style.opacity = '1';
+          document.getElementById('mouthState')
+            .textContent = 'OPEN';
+        }
+      } else if (mouthIsOpen && !closeTimeout) {
+        closeTimeout = setTimeout(() => {
+          mouthIsOpen  = false;
+          closeTimeout = null;
+          document.getElementById('charImgClosed')
+            .style.opacity = '1';
+          document.getElementById('charImgOpen')
+            .style.opacity = '0';
+          document.getElementById('mouthState')
+            .textContent = 'CLOSED';
+        }, CLOSE_DELAY_MS);
+      }
+    }, 1000 / 60);
+  });
+
+  audioEl.addEventListener('pause', () => {
+    clearInterval(meterInterval);
+    meterInterval = null;
+    currentScale = 1.0;
+    mouthIsOpen  = false;
+    if (closeTimeout) {
+      clearTimeout(closeTimeout);
+      closeTimeout = null;
+    }
+    document.getElementById('charWrap')
+      .style.transform = 'scale(1)';
+    document.getElementById('charImgClosed')
+      .style.opacity = '1';
+    document.getElementById('charImgOpen')
+      .style.opacity = '0';
+    document.getElementById('mouthState')
+      .textContent = 'CLOSED';
+    document.getElementById('scaleValue')
+      .textContent = 'Scale: 1.000';
+  });
+
+  audioEl.addEventListener('ended', () => {
+    clearInterval(meterInterval);
+    meterInterval = null;
+    document.getElementById('meterFill').style.width = '0%';
+    document.getElementById('peakValue').textContent = 'Peak: 0';
+    currentScale = 1.0;
+    mouthIsOpen  = false;
+    if (closeTimeout) {
+      clearTimeout(closeTimeout);
+      closeTimeout = null;
+    }
+    document.getElementById('charWrap')
+      .style.transform = 'scale(1)';
+    document.getElementById('charImgClosed')
+      .style.opacity = '1';
+    document.getElementById('charImgOpen')
+      .style.opacity = '0';
+    document.getElementById('mouthState')
+      .textContent = 'CLOSED';
+    document.getElementById('scaleValue')
+      .textContent = 'Scale: 1.000';
+  });
+
+  audioEl.addEventListener('error', (e) => {
+    console.error('Audio error:', e);
+    console.error('Failed src:', audioEl.src);
+    document.getElementById('audioTime')
+      .textContent = 'Error loading audio';
+  });
+
+  audioEl.addEventListener('canplay', () => {
+    console.log('Audio ready:', audioEl.src);
+    playBtn.disabled = false;
+  });
+  </script>
+</body>
+</html>
